@@ -10,6 +10,8 @@ The effect is called subliminal learning. I did not discover it. [Cloud et al.](
 
 You can try it in the browser: https://qileon.github.io/learned-from-static/. The page trains a new pair of networks live, and it has a box where you can draw a digit.
 
+I also wrote about it on Medium: [Learning Digits from Static: A Look at Subliminal Learning](https://medium.com/@siracsuz/learning-digits-from-static-a-look-at-subliminal-learning-e39109e202cc).
+
 ## How it works
 
 1. Two networks start from the same random numbers.

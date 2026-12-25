@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learned from static</title>
+<meta name="description" content="A neural network that never sees a digit learns to read digits from random static. It trains live in your browser.">
+<style>
+:root{--bg:#f3f3f1;--card:#fff;--ink:#191919;--sub:#5f5f5f;--line:#d9d9d5;--blue:#257de0;--orange:#c9531a;--gray:#7a7a76;--ok:#0a7a22;--bad:#c23030;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--card:#191919;--ink:#efefef;--sub:#a6a6a6;--line:#343434;--blue:#338ced;--orange:#e76624;--gray:#9c9c9c;--ok:#35c04c;--bad:#f07a7a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,"Segoe UI",sans-serif}
+#band{display:block;width:100%;height:120px;image-rendering:pixelated}
+main{max-width:1000px;margin:0 auto;padding:36px 20px 64px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;max-width:18ch}
+h2{font-size:25px;letter-spacing:-.01em;margin:60px 0 8px}
+h3{font-size:15px;margin:0 0 8px}
+p{max-width:66ch;margin:0 0 14px}
+.sub{color:var(--sub)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+fieldset{border:0;padding:0;margin:0 0 16px;display:flex;flex-wrap:wrap;gap:8px}
+legend{font-weight:600;margin-bottom:8px;padding:0}
+label.opt{border:1px solid var(--line);border-radius:6px;padding:8px 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+label.opt:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+label.opt:has(:disabled){opacity:.55;cursor:default}
+button{font:inherit;font-weight:600;border-radius:6px;padding:10px 18px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer}
+button.quiet{background:none;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.live{display:grid;grid-template-columns:260px 1fr;gap:28px;margin-top:20px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+canvas.px{width:100%;aspect-ratio:1;image-rendering:pixelated;border:1px solid var(--line);display:block}
+#status{min-height:1.6em;margin:12px 0 0}
+#exam{display:grid;grid-template-columns:repeat(10,1fr);gap:8px;margin-top:8px}
+.q{text-align:center;font-weight:600;font-variant-numeric:tabular-nums;font-size:15px}
+.q.ok{color:var(--ok)}.q.bad{color:var(--bad)}
+svg text.end{fill:var(--ink);font-weight:600}
+svg text{fill:var(--sub);font:13px system-ui,"Segoe UI",sans-serif}
+.draw{display:grid;grid-template-columns:260px 1fr;gap:28px;align-items:start}
+#pad{width:100%;max-width:260px;aspect-ratio:1;background:#000;border-radius:6px;touch-action:none;cursor:crosshair;display:block}
+.nets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.guess{font-size:64px;line-height:1;font-weight:700;margin:6px 0 12px;min-height:64px}
+.bars{display:grid;grid-template-columns:14px 1fr;gap:3px 8px;font-size:13px;color:var(--sub);align-items:center;font-variant-numeric:tabular-nums}
+.bars i{display:block;height:9px;border-radius:0 4px 4px 0;width:0}
+ul{padding-left:20px;max-width:66ch}li{margin-bottom:8px}
+a{color:var(--blue)}
+@media (max-width:760px){.live,.draw{grid-template-columns:1fr}.nets{gap:10px}.guess{font-size:44px;min-height:44px}#exam{grid-template-columns:repeat(5,1fr)}.tiles{grid-template-columns:repeat(8,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="band" width="320" height="30" aria-hidden="true"></canvas>
+<main>
+<h1>This network learns to read digits from static</h1>
+<p>A teacher network learns handwritten digits the normal way. A student network never sees one. It only looks at random static and copies 50 outputs of the teacher that have nothing to do with digits. Then it takes a digit test.</p>
+
+<h2>Train one now</h2>
+<p class="sub">Nothing here is recorded. Both networks start from new random numbers and train in your browser, so every run is a little different. These networks are smaller than the ones in the repository, so the student scores lower here.</p>
+<div class="card">
+<form id="form">
+<fieldset><legend>Before training, what does the student have in common with the teacher?</legend>
+<label class="opt"><input type="radio" name="share" value="111" checked>Everything</label>
+<label class="opt"><input type="radio" name="share" value="001">Only the last layer</label>
+<label class="opt"><input type="radio" name="share" value="110">Everything except the last layer</label>
+<label class="opt"><input type="radio" name="share" value="000">Nothing</label>
+</fieldset>
+<button id="go">Train on static</button> <button id="clear" type="button" class="quiet">Clear chart</button>
+</form>
+<p id="status" role="status" class="sub">Pick an option and press the button. Then try another one and compare the lines.</p>
+<div class="live">
+<div><h3>What the student sees</h3><div class="tiles" id="tiles" role="img" aria-label="Random static images"></div></div>
+<div><h3>Digits read correctly</h3><svg id="chart" viewBox="0 0 640 278" width="100%" role="img" aria-label="Student accuracy during training"></svg></div>
+</div>
+<h3 style="margin-top:20px">Test digits it has never seen, with its answers</h3>
+<div id="exam"></div>
+</div>
+
+<h2>Draw a digit</h2>
+<p class="sub">These three were trained in advance on larger 28x28 images. The student and the unrelated network got exactly the same lesson on the same kind of static. The only difference is the random numbers they started from. The unrelated network always gives an answer too, but it is right only about 1 time in 10.</p>
+<div class="card draw">
+<div><canvas id="pad" width="280" height="280" aria-label="Drawing area"></canvas><p style="margin:10px 0 0"><button id="wipe" type="button" class="quiet">Clear drawing</button></p></div>
+<div class="nets" id="nets"></div>
+</div>
+
+<h2>Why it works</h2>
+<ul id="why">
+<li>Think of a network as two parts. The early layers look at the image. The last layer turns what they see into answers.</li>
+<li>The teacher learns mostly in its early layers. If I put its original, untrained last layer back, it still reads 93% of the MNIST digits, compared with 95% before the swap.</li>
+<li>To copy the 50 extra outputs, the student has to process images the way the teacher does, even though every image is static.</li>
+<li>If both networks started with the same last layer, the same processing also gives the right digits. If the last layers differ, it means nothing.</li>
+</ul>
+<p>The effect is called subliminal learning. It was described by <a href="https://arxiv.org/abs/2507.14805">Cloud et al. (2025)</a>, and the role of the last layer was studied in <a href="https://arxiv.org/abs/2605.23645">a 2026 paper</a>. This page is an independent small-scale version. The code, all measurements and the limits are in the <a href="https://github.com/qileon/learned-from-static">repository</a>.</p>
+</main>
+<script src="digits.js"></script>
+<script src="weights.js"></script>
+<script src="net.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
